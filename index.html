@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ur">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#10251f"><title>Malik Scrap IC Checker v6</title>
+<link rel="manifest" href="manifest.json">
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17251f;--muted:#68766f;--green:#176b4b;--dark:#10251f;--line:#e3eae5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px system-ui,-apple-system,"Noto Nastaliq Urdu",sans-serif}
+header{background:linear-gradient(135deg,#10251f,#176b4b);color:#fff;padding:23px 18px 28px;border-radius:0 0 24px 24px}
+.brand{font-size:25px;font-weight:800;letter-spacing:.3px}.sub{color:#d2e5da;margin-top:4px;font-size:13px}
+.wrap{max-width:760px;margin:auto;padding:15px}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:-13px}
+.stat,.panel,.item{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 3px 12px #10251f08}
+.stat b{font-size:20px;display:block}.stat span,.muted{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:8px;overflow:auto;padding:17px 0 10px}
+nav button,.pill{border:1px solid var(--line);background:white;color:var(--ink);border-radius:30px;padding:10px 14px;white-space:nowrap}
+nav button.active,.primary{background:var(--green);color:white;border-color:var(--green)}
+h2{font-size:18px;margin:8px 0 12px}.search,input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:11px;background:white;font:inherit;margin:5px 0 10px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item strong{display:block}.price{font-size:19px;font-weight:800;color:var(--green);margin-top:7px}
+button{cursor:pointer;font:inherit}.primary{border:0;padding:12px 16px;border-radius:11px;font-weight:700}
+.secondary{border:1px solid var(--line);background:white;padding:10px 13px;border-radius:10px}
+.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
+.notice{padding:11px;background:#edf6f0;border-radius:11px;color:#28543e;font-size:13px;margin:10px 0}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
+@media(max-width:420px){.grid{grid-template-columns:1fr 1fr}.item{padding:12px}}
+</style><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+</head>
+<body>
+<header><div class="brand">♻ Malik Scrap</div><div class="sub">Pakistan Scrap Rates & Mobile Memory IC Checker</div></header>
+<main class="wrap">
+<section class="stats"><div class="stat"><b id="count">0</b><span>Listed rates / درج ریٹس</span></div><div class="stat"><b>PKR</b><span>Currency / پاکستانی روپے</span></div></section>
+<nav><button class="active" data-tab="rates">Scrap Rates</button><button data-tab="ic">IC Checker</button><button data-tab="admin">Admin</button></nav>
+<section id="rates">
+<h2>Scrap Rates / سکریپ ریٹس</h2><input id="search" class="search" placeholder="Search item / آئٹم تلاش کریں">
+<div id="categories" class="row" style="margin:4px 0 12px"><select id="cat"><option value="all">All categories</option><option>Mobile Scrap</option><option>Computer Scrap</option><option>Copper & Wire</option></select></div>
+<div id="rateList" class="grid"></div>
+</section>
+<section id="ic" class="hidden panel">
+<h2>Mobile Memory IC Checker</h2><p class="muted">Enter full or short IC marking / مکمل یا مختصر نمبر لکھیں</p>
+<input id="icmark" placeholder="مثال: KLMAG1JETD">
+<div class="panel" style="padding:12px;margin:8px 0">
+<strong>Scan IC Photo / IC کی تصویر سے نمبر پڑھیں</strong>
+<p class="muted">چپ کی صاف، قریب سے لی گئی تصویر منتخب کریں۔ پہلی بار OCR کے لیے انٹرنیٹ ضروری ہے۔</p>
+<input id="icphoto" type="file" accept="image/*" capture="environment">
+<img id="icpreview" class="hidden" alt="IC photo preview" style="width:100%;max-height:220px;object-fit:contain;border-radius:10px;margin:6px 0">
+<button class="secondary" id="scanIc" type="button">Read Number from Photo / تصویر سے نمبر پڑھیں</button>
+<div id="ocrstatus" class="muted" style="margin-top:8px"></div>
+</div>
+<button class="primary" id="checkIc">Check IC</button><div class="notice">Starter catalogue: 19 part-number entries. OCR photo scan needs internet on first use. Offline mode — no live internet database.</div><div id="icresult" class="notice hidden"></div>
+<p class="muted">نوٹ: یہ آف لائن ابتدائی کیٹلاگ ہے، مکمل عالمی ڈیٹابیس نہیں۔ ہر IC کی مکمل marking اور datasheet ضرور ملائیں۔ نامعلوم کوڈ کی capacity اندازے سے نہیں بتائی جائے گی۔</p>
+</section>
+<section id="admin" class="hidden panel">
+<h2>Admin Panel / ایڈمن پینل</h2><p class="muted">صرف ایڈمن ریٹس تبدیل کر سکتا ہے۔ ابتدائی PIN: 1234 — پہلی بار لاگ اِن کے بعد اسے تبدیل کریں۔</p>
+<div id="login"><input id="pin" type="password" inputmode="numeric" placeholder="Admin PIN"><button class="primary" id="loginBtn">Login</button></div>
+<div id="editor" class="hidden">
+<div class="notice">آپ ایڈمن موڈ میں ہیں۔ یہ ڈیمو ورژن مقامی ڈیوائس پر ڈیٹا محفوظ کرتا ہے۔</div>
+<input id="itemName" placeholder="Item name / آئٹم کا نام">
+<select id="itemCat"><option>Mobile Scrap</option><option>Computer Scrap</option><option>Copper & Wire</option></select>
+<div class="row"><input id="itemPrice" type="number" placeholder="Rate in PKR"><select id="unit"><option>per kg</option><option>per piece</option><option>per gram</option></select></div>
+<button class="primary" id="addRate">Add / Update Rate</button>
+<hr style="border:0;border-top:1px solid var(--line);margin:18px 0">
+<input id="newPin" type="password" inputmode="numeric" placeholder="New admin PIN">
+<button class="secondary" id="changePin">Change PIN</button>
+<button class="secondary" id="logout" style="float:right">Logout</button>
+</div></section>
+<footer>Malik Scrap • IC Checker Update 6.0<br>Rates are entered by the app administrator.</footer>
+</main>
+<script>
+const seed=[
+{name:"Mobile Motherboard",cat:"Mobile Scrap",price:0,unit:"per kg"},
+{name:"Mobile Charging Board",cat:"Mobile Scrap",price:0,unit:"per kg"},
+{name:"Mobile Memory IC",cat:"Mobile Scrap",price:0,unit:"per piece"},
+{name:"CPU / Processor",cat:"Computer Scrap",price:0,unit:"per kg"},
+{name:"RAM",cat:"Computer Scrap",price:0,unit:"per kg"},
+{name:"Computer Motherboard",cat:"Computer Scrap",price:0,unit:"per kg"},
+{name:"Copper Wire",cat:"Copper & Wire",price:0,unit:"per kg"},
+{name:"Wire Cut",cat:"Copper & Wire",price:0,unit:"per kg"}];
+let rates=JSON.parse(localStorage.getItem("ms_rates")||"null")||seed;
+let pin=localStorage.getItem("ms_pin")||"1234";
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem("ms_rates",JSON.stringify(rates));render()}
+function render(){
+ const q=$("search").value.toLowerCase(),c=$("cat").value;
+ const list=rates.filter(x=>(c==="all"||x.cat===c)&&(x.name.toLowerCase().includes(q)||x.cat.toLowerCase().includes(q)));
+ $("rateList").innerHTML=list.map(x=>`<article class="item"><strong>${x.name}</strong><span class="muted">${x.cat}</span><div class="price">${Number(x.price)>0?Number(x.price).toLocaleString()+" PKR":"Rate not set"}</div><span class="muted">${x.unit}</span></article>`).join("")||'<p class="muted">No matching items.</p>';
+ $("count").textContent=rates.length;
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));["rates","ic","admin"].forEach(t=>$(t).classList.toggle("hidden",t!==b.dataset.tab))});
+$("search").oninput=render;$("cat").onchange=render;
+$("loginBtn").onclick=()=>{if($("pin").value===pin){$("login").classList.add("hidden");$("editor").classList.remove("hidden")}else alert("Incorrect PIN")};
+$("addRate").onclick=()=>{let name=$("itemName").value.trim(),price=$("itemPrice").value;if(!name||price==="")return alert("Enter item and rate");let obj={name,cat:$("itemCat").value,price:Number(price),unit:$("unit").value};let i=rates.findIndex(x=>x.name.toLowerCase()===name.toLowerCase());if(i>=0)rates[i]=obj;else rates.push(obj);save();$("itemName").value="";$("itemPrice").value="";alert("Rate saved")};
+$("changePin").onclick=()=>{let p=$("newPin").value;if(p.length<4)return alert("PIN must be at least 4 digits");pin=p;localStorage.setItem("ms_pin",pin);$("newPin").value="";alert("PIN changed")};
+$("logout").onclick=()=>{$("editor").classList.add("hidden");$("login").classList.remove("hidden");$("pin").value=""};
+
+const chips={
+ "KLMAG1JETD-B041":{maker:"Samsung",capacity:"16 GB",type:"eMMC 5.1",package:"153-FBGA",part:"KLMAG1JETD-B041",status:"Manufacturer datasheet"},
+ "KLMBG2JETD-B041":{maker:"Samsung",capacity:"32 GB",type:"eMMC 5.1",package:"153-FBGA",part:"KLMBG2JETD-B041",status:"Manufacturer datasheet"},
+ "KLMCG4JETD-B041":{maker:"Samsung",capacity:"64 GB",type:"eMMC 5.1",package:"153-FBGA",part:"KLMCG4JETD-B041",status:"Manufacturer datasheet"},
+ "H26M41208HPR":{maker:"SK hynix",capacity:"8 GB",type:"eMMC 5.1",package:"153-FBGA",part:"H26M41208HPR",status:"SK hynix product listing"},
+ "H26M51002KPR":{maker:"SK hynix",capacity:"16 GB",type:"eMMC 5.1",package:"153-FBGA",part:"H26M51002KPR",status:"SK hynix product listing"},
+ "H26M62002JPR":{maker:"SK hynix",capacity:"32 GB",type:"eMMC 5.1",package:"153-FBGA",part:"H26M62002JPR",status:"SK hynix product listing"},
+ "H26M74002HMR":{maker:"SK hynix",capacity:"64 GB",type:"eMMC 5.1",package:"153-FBGA",part:"H26M74002HMR",status:"SK hynix product listing"},
+ "MTFC32GAZAQHD-IT":{maker:"Micron",capacity:"32 GB",type:"eMMC 5.1",package:"153-ball",part:"MTFC32GAZAQHD-IT",status:"Micron part detail and datasheet listing"},
+ "MTFC64GAXAQEA-WT":{maker:"Micron",capacity:"64 GB",type:"eMMC 5.1",package:"153-ball",part:"MTFC64GAXAQEA-WT",status:"Micron part detail and datasheet listing"},
+ "MTFC128GAXAQEA-WT":{maker:"Micron",capacity:"128 GB",type:"eMMC 5.1",package:"153-ball",part:"MTFC128GAXAQEA-WT",status:"Micron part detail and datasheet listing"},
+ "THGJFPTOE18BAIP":{maker:"Kioxia",capacity:"128 GB",type:"UFS 3.1",part:"THGJFPTOE18BAIP",status:"Kioxia product brief"},
+ "THGJFPT1E28BAIP":{maker:"Kioxia",capacity:"256 GB",type:"UFS 3.1",part:"THGJFPT1E28BAIP",status:"Kioxia product brief"},
+ "THGJFPT2E48BAIP":{maker:"Kioxia",capacity:"512 GB",type:"UFS 3.1",part:"THGJFPT2E48BAIP",status:"Kioxia product brief"},
+ "SDINBDG4-8G-I2":{maker:"SanDisk",capacity:"8 GB",type:"iNAND e.MMC 5.1",part:"SDINBDG4-8G-I2",status:"SanDisk product listing"},
+ "SDINBDA6-16G-I1":{maker:"SanDisk",capacity:"16 GB",type:"iNAND e.MMC",part:"SDINBDA6-16G-I1",status:"SanDisk product listing"},
+ "SDINBDA6-32G-I1":{maker:"SanDisk",capacity:"32 GB",type:"iNAND e.MMC",part:"SDINBDA6-32G-I1",status:"SanDisk product listing"},
+ "SDINBDA6-64G-I1":{maker:"SanDisk",capacity:"64 GB",type:"iNAND e.MMC",part:"SDINBDA6-64G-I1",status:"SanDisk product listing"},
+ "SDINBDA6-128G-I1":{maker:"SanDisk",capacity:"128 GB",type:"iNAND e.MMC",part:"SDINBDA6-128G-I1",status:"SanDisk product listing"},
+ "SDINBDA6-256G-I1":{maker:"SanDisk",capacity:"256 GB",type:"iNAND e.MMC",part:"SDINBDA6-256G-I1",status:"SanDisk product listing"}
+};
+function normalizeIc(v){
+ return v.toUpperCase().replace(/[\s_\-\.]/g,"");
+}
+
+let selectedIcPhoto=null;
+$("icphoto").onchange=(e)=>{
+ const f=e.target.files&&e.target.files[0];
+ if(!f)return;
+ selectedIcPhoto=f;
+ const img=$("icpreview");
+ img.src=URL.createObjectURL(f);
+ img.classList.remove("hidden");
+ $("ocrstatus").textContent="تصویر منتخب ہوگئی۔ اب Read Number from Photo دبائیں۔";
+};
+$("scanIc").onclick=async()=>{
+ if(!selectedIcPhoto){$("ocrstatus").textContent="پہلے IC کی تصویر منتخب کریں۔";return;}
+ if(!window.Tesseract){$("ocrstatus").textContent="OCR لائبریری لوڈ نہیں ہوئی۔ انٹرنیٹ آن کرکے صفحہ دوبارہ کھولیں۔";return;}
+ const btn=$("scanIc");btn.disabled=true;
+ $("ocrstatus").textContent="تصویر پڑھی جا رہی ہے، براہِ کرم انتظار کریں…";
+ try{
+   const worker=await Tesseract.createWorker("eng",1,{logger:m=>{
+     if(m.status==="recognizing text")$("ocrstatus").textContent="OCR جاری ہے: "+Math.round((m.progress||0)*100)+"%";
+   }});
+   const result=await worker.recognize(selectedIcPhoto);
+   await worker.terminate();
+   const raw=result.data.text||"";
+   const candidates=raw.toUpperCase().match(/[A-Z0-9][A-Z0-9._-]{5,30}/g)||[];
+   const cleaned=candidates.map(x=>x.replace(/[^A-Z0-9-]/g,"")).sort((a,b)=>b.length-a.length);
+   if(cleaned.length){
+     $("icmark").value=cleaned[0];
+     $("ocrstatus").textContent="نمبر پڑھ لیا گیا: "+cleaned[0]+" — اگر غلط ہو تو خود درست کریں، پھر Check IC دبائیں۔";
+   }else{
+     $("ocrstatus").textContent="نمبر صاف نہیں پڑھا گیا۔ روشنی بہتر کرکے چپ کی قریب سے تصویر دوبارہ لیں یا نمبر خود لکھیں۔";
+   }
+ }catch(err){
+   $("ocrstatus").textContent="تصویر نہیں پڑھی جا سکی۔ انٹرنیٹ چیک کریں یا نمبر خود لکھیں۔";
+ }finally{btn.disabled=false;}
+};
+
+$("checkIc").onclick=()=>{
+ const raw=$("icmark").value.trim();
+ const key=normalizeIc(raw);
+ if(!key){$("icresult").innerHTML="پہلے IC کا نمبر لکھیں۔";$("icresult").classList.remove("hidden");return;}
+ const d=Object.values(chips).find(x=>normalizeIc(x.part)===key || normalizeIc(x.part.replace(/-[^-]+$/,""))===key || Object.keys(chips).some(k=>normalizeIc(k)===key && chips[k]===x));
+ const result=$("icresult");
+ if(d){
+   result.innerHTML=`<b>${d.maker}</b><br>Capacity: <b>${d.capacity}</b><br>Type: ${d.type}<br>${d.ram?`Stacked RAM: ${d.ram}<br>`:""}${d.package?`Package: ${d.package}<br>`:""}Full part number: <b>${d.part}</b><br><small>${d.status}. Short marking can match a family only; check the complete suffix on the physical chip.</small>`;
+ }else{
+   result.textContent="یہ IC ابھی Malik Scrap کے ابتدائی کیٹلاگ میں موجود نہیں۔ نمبر، ہائفن اور آخری حروف دوبارہ چیک کریں۔ ہم نامعلوم IC کی capacity اندازے سے نہیں بتاتے۔";
+ }
+ result.classList.remove("hidden");
+};
+
+render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+</script></body></html>
